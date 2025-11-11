@@ -1,0 +1,41 @@
+version: '2'
+
+# Definimos volúmenes para que tus datos persistan
+volumes:
+  ldap_data:
+  ldap_config:
+
+services:
+  openldap:
+    image: osixia/openldap:1.2.3
+    container_name: openldap
+    hostname: "LexiCode.org"
+    domainname: "LexiCode.org"
+    environment:
+      # --- Configuración Básica ---
+      LDAP_ORGANISATION: "LexiCode Inc."
+      LDAP_DOMAIN: "LexiCode.org"
+      LDAP_ADMIN_PASSWORD: "admin"
+      
+      # Deshabilitamos TLS para simplificar la conexión en el lab.
+      # phpLDAPadmin se conectará por el puerto 389.
+      LDAP_TLS: "false"
+      
+    ports:
+      - "389:389"  # Puerto LDAP estándar (sin cifrar)
+    volumes:
+      - ldap_data:/var/lib/ldap
+      - ldap_config:/etc/ldap/slapd.d
+
+  phpldapadmin:
+    image: osixia/phpldapadmin:latest
+    container_name: phpldapadmin
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: "openldap" #Indicamos el servicio de OpenLDAP
+      
+      PHPLDAPADMIN_HTTPS: "false" #Inhabilitamos HTTPS para simplificar el acceso y entrar por lo puerto 80
+      
+    ports:
+      - "8080:80"  # Ingresamos a la interfaz indicando localhost:8080
+    depends_on:
+      - openldap
